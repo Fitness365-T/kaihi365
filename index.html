@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIT365会費計算</title>
+  <link rel="stylesheet" href="css/style1.css">
+  <link rel="image" href="image/haikei.png">
+</head>
+<body>
+  <div class="container">
+    <h1>FIT365会費計算</h1>
+
+    <label id="joinMonthLabel">
+      入会月：
+      <select id="joinMonth">
+        <option value="">選択してください</option>
+        <option value="1">1月</option>
+        <option value="2">2月</option>
+        <option value="3">3月</option>
+        <option value="4">4月</option>
+        <option value="5">5月</option>
+        <option value="6">6月</option>
+        <option value="7">7月</option>
+        <option value="8">8月</option>
+        <option value="9">9月</option>
+        <option value="10">10月</option>
+        <option value="11">11月</option>
+        <option value="12">12月</option>
+      </select>
+    </label>
+
+    <label>
+      キャンペーン：
+      <select id="campaign">
+        <option value="none">なし</option>
+        <option value="campaign1">キャンペーン1（初月会費無料・カード発行料無料、3か月目あんしんサポート追加）</option>
+        <option value="campaign2">キャンペーン2（初月・翌月会費無料・カード発行料無料、3か月目あんしんサポート追加）</option>
+        <option value="campaign3">キャンペーン3（初月会日割り・オプション2か月無料・カード発行料無料・3か月目あんしんサポート追加）</option>
+      </select>
+    </label>
+
+    <label id="startDateLabel" style="display:none;">
+      入会日：
+      <input type="date" id="startDate">
+    </label>
+
+    <fieldset style="margin-top: 15px;">
+      <legend>オプション 複数選択可</legend>
+      <label><input type="checkbox" value="水素水" class="option"> 水素水</label>
+      <label><input type="checkbox" value="体組成計" class="option"> 体組成計</label>
+      <label><input type="checkbox" value="あんしんサポート" class="option"> あんしんサポート</label>
+      <label><input type="checkbox" value="契約ロッカー" class="option"> 契約ロッカー</label>
+      <label><input type="checkbox" value="レディースエリア" class="option"> レディースエリア</label>
+      <label><input type="checkbox" value="相互利用" class="option"> 相互利用</label>
+    </fieldset>
+
+    <button id="calcBtn" style="margin-top:15px;">料金を計算する</button>
+
+    <div id="result"></div>
+
+    <script>
+const monthlyFeeBase = 3278;
+const admissionFee = 5500;
+const annualFee = 5478;
+
+const optionFees = {
+  '水素水': 540,
+  '体組成計': 550,
+  'あんしんサポート': 550,
+  '契約ロッカー': 550,
+  'レディースエリア': 550,
+  '相互利用': 550
+};
+
+document.getElementById('campaign').addEventListener('change', () => {
+  const campaign = document.getElementById('campaign').value;
+  const showDate = campaign === 'campaign3';
+  document.getElementById('startDateLabel').style.display = showDate ? 'inline-block' : 'none';
+  document.getElementById('joinMonthLabel').style.display = showDate ? 'none' : 'inline-block';
+});
+
+function getDaysInMonth(month) {
+  const year = new Date().getFullYear();
+  return new Date(year, month, 0).getDate();
+}
+
+function calculateProratedFee(startDay, totalDays) {
+  const dailyRate = Math.ceil(monthlyFeeBase / totalDays);
+  return dailyRate * (totalDays - startDay + 1);
+}
+
+document.getElementById('calcBtn').addEventListener('click', () => {
+  const campaign = document.getElementById('campaign').value;
+  let joinMonth = parseInt(document.getElementById('joinMonth').value);
+
+  let startDay = 1;
+  let totalDays = 30;
+
+  if (campaign === 'campaign3') {
+    const startDateStr = document.getElementById('startDate').value;
+    if (!startDateStr) {
+      alert('入会日を選択してください');
+      return;
+    }
+    const startDate = new Date(startDateStr);
+    startDay = startDate.getDate();
+    joinMonth = startDate.getMonth() + 1;
+    totalDays = getDaysInMonth(joinMonth);
+  }
+
+  if (!joinMonth) {
+    alert('入会月を選択してください');
+    return;
+  }
+
+  const optionCheckboxes = document.querySelectorAll('.option');
+  let selectedOptions = [];
+  optionCheckboxes.forEach(cb => {
+    if(cb.checked) selectedOptions.push(cb.value);
+  });
+
+  let rows = [];
+
+  for(let i=1; i<=15; i++) {
+    let monthIndex = ((joinMonth + i - 2) % 12) + 1;
+    let basicFee = monthlyFeeBase;
+    let admission = 0;
+    let annual = 0;
+    let optionsThisMonth = [...selectedOptions];
+
+    if(i === 1) {
+    　　　if (campaign === 'campaign1' || campaign === 'campaign2' || campaign === 'campaign3') {
+     　　　admission = 0;
+    　　　} else {
+     　　admission = admissionFee;
+  }
+}
+    if(i === 3 || i === 15) annual = annualFee;
+
+    const hasOptions = selectedOptions.length > 0;
+
+    if(campaign === 'campaign1') {
+  if(i === 1) {
+    basicFee = 0;
+    admission = 0;
+    optionsThisMonth = [];
+  }
+  if(i === 2) {
+    optionsThisMonth = [];
+  }
+  if(i === 3 && !optionsThisMonth.includes('あんしんサポート')) {
+    optionsThisMonth.push('あんしんサポート');
+  }
+} else if(campaign === 'campaign2') {
+  if(i === 1 || i === 2) {
+    basicFee = 0;
+    if(i === 1) admission = 0;
+    optionsThisMonth = [];
+  }
+  if(i === 3 && !optionsThisMonth.includes('あんしんサポート')) {
+    optionsThisMonth.push('あんしんサポート');
+  }
+    } else if(campaign === 'campaign3') {
+      if(i === 1) {
+        basicFee = calculateProratedFee(startDay, totalDays);
+        admission = 0;
+        optionsThisMonth = [];
+      }
+      if(i === 2) {
+        optionsThisMonth = [];
+      }
+      if(i === 3 && !optionsThisMonth.includes('あんしんサポート')) {
+        optionsThisMonth.push('あんしんサポート');
+      }
+    }
+
+    let optionFeeTotal = optionsThisMonth.reduce((sum, opt) => {
+      return sum + (optionFees[opt] || 0);
+    }, 0);
+
+    let total = basicFee + admission + annual + optionFeeTotal;
+
+    rows.push({
+      monthIndex,
+      basicFee,
+      admission,
+      annual,
+      options: optionsThisMonth,
+      optionFeeTotal,
+      total
+    });
+  }
+
+   let html = `
+    <h2>料金明細（税込）（キャンペーン：${campaign === 'none' ? 'なし' : campaign}）</h2>
+
+    <!-- ★ここから：表の幅制御のための最小追加（class + colgroup） -->
+    <table class="fee-table">
+      <colgroup>
+        <col class="col-month">
+        <col class="col-basic">
+        <col class="col-card">
+        <col class="col-security">
+        <col class="col-option">
+        <col class="col-optionfee">
+        <col class="col-total">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>月</th>
+          <th>基本料金 (¥)</th>
+          <th>カード発行料 (¥)</th>
+          <th>セキュリティ管理費 (¥)</th>
+          <th>オプション内容</th>
+          <th>オプション料金 (¥)</th>
+          <th>合計 (¥)</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+
+  let firstTwoMonthSum = {
+    basicFee: 0,
+    admission: 0,
+    annual: 0,
+    options: new Set(),
+    optionFeeTotal: 0,
+    total: 0,
+    months: []
+  };
+
+  rows.forEach((r, index) => {
+    if(index === 0 || index === 1) {
+      firstTwoMonthSum.basicFee += r.basicFee;
+      firstTwoMonthSum.admission += r.admission;
+      firstTwoMonthSum.annual += r.annual;
+      r.options.forEach(opt => firstTwoMonthSum.options.add(opt));
+      firstTwoMonthSum.optionFeeTotal += r.optionFeeTotal;
+      firstTwoMonthSum.total += r.total;
+      firstTwoMonthSum.months.push(r.monthIndex);
+
+      if(index === 1) {
+        html += `<tr>
+          <td>${firstTwoMonthSum.months.join(',')}月合計</td>
+          <td>${firstTwoMonthSum.basicFee.toLocaleString()}</td>
+          <td>${firstTwoMonthSum.admission > 0 ? firstTwoMonthSum.admission.toLocaleString() : '-'}</td>
+          <td>${firstTwoMonthSum.annual > 0 ? firstTwoMonthSum.annual.toLocaleString() : '-'}</td>
+          <td>${[...firstTwoMonthSum.options].length > 0 ? [...firstTwoMonthSum.options].join(', ') : '-'}</td>
+          <td>${firstTwoMonthSum.optionFeeTotal > 0 ? firstTwoMonthSum.optionFeeTotal.toLocaleString() : '-'}</td>
+          <td><strong>${firstTwoMonthSum.total.toLocaleString()}</strong></td>
+        </tr>`;
+      }
+    } else {
+      html += `<tr>
+        <td>${r.monthIndex}月</td>
+        <td>${r.basicFee.toLocaleString()}</td>
+        <td>${r.admission ? r.admission.toLocaleString() : '-'}</td>
+        <td>${r.annual ? r.annual.toLocaleString() : '-'}</td>
+        <td>${r.options.length > 0 ? r.options.join(', ') : '-'}</td>
+        <td>${r.optionFeeTotal > 0 ? r.optionFeeTotal.toLocaleString() : '-'}</td>
+        <td><strong>${r.total.toLocaleString()}</strong></td>
+      </tr>`;
+    }
+  });
+
+  html += '</tbody></table>';
+  document.getElementById('result').innerHTML = html;
+});
+    </script>
+  </div>
+</body>
+</html>
